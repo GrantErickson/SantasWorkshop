@@ -132,13 +132,17 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
   color: var(--blueprint-deep);
 }
 
-/* The practical "how AI could really do this" panel */
+/* The practical "how AI could really do this" panel, on warm cream paper: a fine grain (SVG noise) and edges that
+   darken a touch like old card stock. */
 .practical {
-  background: var(--paper);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 115% 95% at 50% 45%, #fffbf1 50%, #f6ead0 100%);
+  background-color: #fbf3e1;
   color: var(--ink);
   border-radius: var(--radius);
   padding: 1.4em 1.6em;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), inset 0 0 0 1px rgba(140, 100, 40, .14), inset 0 0 36px rgba(170, 125, 55, .16);
   position: relative;
   overflow: hidden;
 }
@@ -160,27 +164,37 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
   margin: .4em 0 .3em;
 }
 
-.practical h3 { margin: 0 0 .6em; font-size: 1.25em; line-height: 1.3; font-weight: 800; }
+/* The headline, underlined with a swipe of gold highlighter. */
+.practical h3 { margin: 0 0 .7em; font-size: 1.25em; line-height: 1.3; font-weight: 800; }
 
-.practical ol { margin: 0 0 .9em; padding: 0; list-style: none; counter-reset: step; }
+.practical h3 span {
+  background: linear-gradient(transparent 62%, rgba(244, 201, 93, .55) 62%, rgba(244, 201, 93, .55) 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.practical ol { margin: 0 0 1em; padding: 0; list-style: none; counter-reset: step; }
 
 .practical ol li {
   counter-increment: step;
   position: relative;
-  padding-left: 2.1em;
-  margin-bottom: .55em;
+  padding-left: 2.2em;
+  margin-bottom: .6em;
   line-height: 1.4;
 }
 
+/* Step numbers are little ornaments (red, green, gold in turn), strung together by a dotted line. */
 .practical ol li::before {
   content: counter(step);
   position: absolute;
+  z-index: 1;
   left: 0;
   top: .05em;
-  width: 1.5em;
-  height: 1.5em;
+  width: 1.6em;
+  height: 1.6em;
   border-radius: 50%;
-  background: var(--pine);
+  background: radial-gradient(circle at 35% 30%, #ff8a98, var(--berry) 60%, #8e1426);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
   color: white;
   font-weight: 900;
   font-size: .85em;
@@ -188,25 +202,65 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
   place-items: center;
 }
 
-.practical .tags { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: 1em; }
+.practical ol li:nth-child(3n + 2)::before { background: radial-gradient(circle at 35% 30%, #7fd3a4, var(--pine-bright) 55%, #0f4a2e); }
+.practical ol li:nth-child(3n)::before { background: radial-gradient(circle at 35% 30%, #fff1c2, #e0a92e 60%, #9a6a0c); color: var(--ink); }
 
+.practical ol li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(.8em * .85 - 1px);
+  top: 1.3em;
+  bottom: -.7em;
+  border-left: 2px dotted rgba(23, 98, 63, .7);
+}
+
+.practical .tags { display: flex; flex-wrap: wrap; gap: .45em .55em; margin-bottom: 1.1em; }
+
+/* Techniques as little gift tags: a pointed end with a punched hole. */
+.practical .tag {
+  padding: .25em .75em .25em 1.35em;
+  border-radius: 0 6px 6px 0;
+  clip-path: polygon(.75em 0, 100% 0, 100% 100%, .75em 100%, 0 50%);
+  background: radial-gradient(circle at .8em 50%, transparent .17em, #dcefe3 .2em);
+  color: var(--pine);
+}
+
+/* "Try this first" is a sticky note, taped on at a slight tilt. */
 .practical .first-step {
-  background: #fff4d6;
-  border-radius: 12px;
-  padding: .75em 1em;
+  position: relative;
+  background: linear-gradient(170deg, #fff6b8, #ffeb8a);
+  border-radius: 2px 2px 14px 2px;
+  padding: .95em 1.1em .8em;
   line-height: 1.4;
-  margin-bottom: 1em;
+  margin: .3em .4em 1.1em .2em;
+  transform: rotate(-.8deg);
+  box-shadow: 0 6px 12px rgba(90, 60, 0, .16), 0 1px 2px rgba(90, 60, 0, .2);
+}
+
+.practical .first-step::before {
+  content: "";
+  position: absolute;
+  top: -.55em;
+  left: 50%;
+  width: 4.5em;
+  height: 1.1em;
+  transform: translateX(-50%) rotate(2deg);
+  background: rgba(255, 255, 255, .55);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
 }
 
 .practical .first-step b { color: #8a5a00; }
 
+/* The hours, on a gift tag with a dashed berry border. */
 .practical .hours {
   display: flex;
   align-items: baseline;
   gap: .5em;
   flex-wrap: wrap;
-  border-top: 2px dashed #e2e6ee;
-  padding-top: .8em;
+  padding: .7em 1em .75em;
+  border: 2px dashed rgba(200, 36, 58, .35);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .55);
 }
 
 .practical .hours .num { font-size: 2.3em; font-weight: 900; color: var(--berry); line-height: 1; }
@@ -214,7 +268,7 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 .practical .hours .why { flex-basis: 100%; color: var(--ink-soft); font-size: .85em; }
 
 /* Hours shown up top, under the at-a-glance beats (the phone card), with the details following. */
-.practical .hours.top { border-top: 0; padding-top: 0; border-bottom: 2px dashed #e2e6ee; padding-bottom: .8em; margin-bottom: .2em; }
+.practical .hours.top { margin-bottom: .4em; }
 .practical .eyebrow.sub { margin-top: 1em; color: var(--ink-soft); }
 
 /* The at-a-glance answer: three icon beats, what comes in → what AI does → what you get. */
@@ -228,16 +282,41 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 
 .g-beat { display: flex; flex-direction: column; align-items: center; gap: .5em; text-align: center; min-width: 0; }
 
+/* Each icon sits in a Christmas bauble (red, green, gold), hung from a little gold cap. */
 .g-icon {
+  position: relative;
   width: 2.3em;
   height: 2.3em;
+  margin-top: .3em;
   font-size: 1.7em;
   line-height: 1;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #e9f5ee;
-  box-shadow: inset 0 0 0 2px rgba(31, 107, 69, .16);
+  background: radial-gradient(circle at 34% 28%, #fff 0 8%, #ffe6e9 30%, #f7b9c1 100%);
+  box-shadow: inset 0 0 0 2px rgba(200, 36, 58, .28), inset -4px -6px 10px rgba(200, 36, 58, .18), 0 4px 10px rgba(0, 0, 0, .12);
+}
+
+.g-icon::before {
+  content: "";
+  position: absolute;
+  top: -.2em;
+  left: 50%;
+  width: .55em;
+  height: .28em;
+  transform: translateX(-50%);
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(90deg, #a87a1c, #f4d77d 45%, #a87a1c);
+}
+
+.g-beat:nth-child(3) .g-icon { /* the beats sit between arrows, so the 2nd beat is the 3rd child */
+  background: radial-gradient(circle at 34% 28%, #fff 0 8%, #e2f5e9 30%, #a9dcbd 100%);
+  box-shadow: inset 0 0 0 2px rgba(23, 98, 63, .28), inset -4px -6px 10px rgba(23, 98, 63, .16), 0 4px 10px rgba(0, 0, 0, .12);
+}
+
+.g-beat:nth-child(5) .g-icon {
+  background: radial-gradient(circle at 34% 28%, #fff 0 8%, #fff4d2 30%, #f3d57f 100%);
+  box-shadow: inset 0 0 0 2px rgba(168, 122, 28, .32), inset -4px -6px 10px rgba(168, 122, 28, .18), 0 4px 10px rgba(0, 0, 0, .12);
 }
 
 .g-text { font-weight: 800; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
@@ -247,7 +326,7 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
   position: relative;
   width: 1.3em;
   height: 2px;
-  margin-top: calc(1.7em * 2.3 / 2 - 1px);
+  margin-top: calc(1.7em * (2.3 / 2 + .3) - 1px); /* level with the middle of the baubles, below their caps */
   background: var(--pine);
   opacity: .6;
 }

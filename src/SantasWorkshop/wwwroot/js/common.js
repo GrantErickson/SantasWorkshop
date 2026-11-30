@@ -146,7 +146,7 @@ export function practicalHtml(wish, { showFirstStep = true, glanceFirst = false 
   return `
     <div class="eyebrow">How AI could really do this</div>
     ${glance ? beatsHtml(p) + hours("top") + `<div class="eyebrow sub">How it works</div>` : ""}
-    <h3>${esc(p.headline)}</h3>
+    <h3><span>${esc(p.headline)}</span></h3>
     <ol>${p.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
     <div class="tags">${p.techniques.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
     ${showFirstStep && p.firstStep ? `<div class="first-step"><b>Try this first:</b> ${esc(p.firstStep)}</div>` : ""}
