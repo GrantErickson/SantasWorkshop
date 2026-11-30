@@ -20,14 +20,21 @@
 
     <section class="counter-hero">
       <div class="counter-label">Hours <span data-region></span> could get back every year</div>
-      <div class="odometer" id="odometer" role="img" aria-label="0 hours"></div>
+      <div class="odo-wrap" id="odoWrap">
+        <div class="odometer" id="odometer" role="img" aria-label="0 hours"></div>
+      </div>
       <div class="counter-sub">from <b id="wishCount">0</b> wishes made tonight</div>
+      <div class="goal" id="goal">
+        <span class="goal-label">🎯 Next goal: <b id="goalTarget">0</b> hours</span>
+        <span class="goal-track"><span class="goal-fill" id="goalFill"></span></span>
+        <span class="goal-togo"><b id="goalToGo">0</b> to go</span>
+      </div>
     </section>
 
     <section class="counter-equivs">
-      <div class="equiv"><div class="equiv-num" id="eqPeople">0</div><div class="equiv-label">full-time people's worth of work</div></div>
-      <div class="equiv"><div class="equiv-num" id="eqWeeks">0</div><div class="equiv-label">40-hour work weeks</div></div>
-      <div class="equiv"><div class="equiv-num" id="eqCookies">0</div><div class="equiv-label">batches of cookies baked instead<br><small>(30 minutes each)</small></div></div>
+      <div class="equiv"><div class="equiv-num"><span class="equiv-icon" aria-hidden="true">🧑‍💼</span><span id="eqPeople">0</span></div><div class="equiv-label">full-time people's worth of work</div></div>
+      <div class="equiv"><div class="equiv-num"><span class="equiv-icon" aria-hidden="true">📅</span><span id="eqWeeks">0</span></div><div class="equiv-label">40-hour work weeks</div></div>
+      <div class="equiv equiv-fun"><div class="equiv-turn" id="eqFun"><div class="equiv-num"><span class="equiv-icon" id="eqFunIcon" aria-hidden="true">🍪</span><span id="eqFunNum">0</span></div><div class="equiv-label" id="eqFunLabel"></div></div></div>
     </section>
 
     <section class="counter-chart">
@@ -40,6 +47,10 @@
       <span>Built with AI in <b data-days></b></span>
     </footer>
   </main>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <div class="milestone" id="milestone" aria-live="polite"></div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
 
   <script type="module" src="/js/counter.js"></script>
 </body>

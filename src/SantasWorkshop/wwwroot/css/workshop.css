@@ -298,6 +298,7 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 .picture-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .picture-tag {
+  max-width: 58%;
   position: absolute;
   left: 2.5%;
   bottom: 4%;
@@ -316,6 +317,13 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 .flip.flipped .flip-inner { transform: rotateY(180deg); }
 .flip-front, .flip-back { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); }
+
+/* Safari ignores backface-visibility on faces that clip (overflow: hidden/auto), so it showed both faces at once,
+   one mirrored. Hide the turned-away face outright too, swapping just as the card goes edge-on: with the turn's
+   easing that's about 0.13s into it. Also covers .answer-flip on the kiosk, which shares these face classes. */
+.flip-front, .flip-back { transition: visibility 0s linear .13s; }
+.flip-back, .flipped > .flip-inner > .flip-front { visibility: hidden; }
+.flipped > .flip-inner > .flip-back { visibility: visible; }
 
 .flip-btn {
   position: absolute;
@@ -343,7 +351,7 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip-inner { transition: none; }
+  .flip-inner, .flip-front, .flip-back { transition: none; }
   .flip-btn.painting, .c-picture.painting .picture-card { animation: none; }
 }
 

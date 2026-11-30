@@ -24,6 +24,7 @@ export function makeFlip(host, { interactive = false } = {}) {
   const front = host.querySelector(".flip-front");
   const back = host.querySelector(".flip-back");
   const img = back.querySelector("img");
+  const tag = back.querySelector(".picture-tag");
   const button = host.querySelector(".flip-btn");
   let state = "none"; // none | pending | ready
   let flipped = false;
@@ -70,9 +71,13 @@ export function makeFlip(host, { interactive = false } = {}) {
     pending() { state = "pending"; render(); },
     /** Hides the "painting" label, e.g. when the picture didn't come. */
     none() { state = "none"; flipped = false; render(); },
-    /** Loads the picture, then (by default) turns the card over to it. Resolves false if it couldn't load. */
-    async show(url, { turnOver = true, sound = false } = {}) {
+    /**
+     * Loads the picture, then (by default) turns the card over to it. Resolves false if it couldn't load.
+     * `find` is the little Spokane landmark the elves hid in it, which the tag invites people to look for.
+     */
+    async show(url, { turnOver = true, sound = false, find = null } = {}) {
       const mine = generation;
+      tag.textContent = pictureTag(find);
       if (shown !== url) {
         img.src = url;
         let loaded = true;
@@ -91,9 +96,12 @@ export function makeFlip(host, { interactive = false } = {}) {
   };
 }
 
+/** The label on a painted picture: what's hidden in it to find, if anything. */
+export const pictureTag = (find) => (find ? `🔍 Can you spot ${find}?` : "🎨 Painted by AI");
+
 /**
- * Checks on a wish until its picture is painted. Resolves with the picture's URL, or null if it failed,
- * was removed, took too long, or `signal` was aborted.
+ * Checks on a wish until its picture is painted. Resolves with the wish (its pictureUrl and pictureFind), or null if
+ * it failed, was removed, took too long, or `signal` was aborted.
  */
 export async function waitForPicture(id, { signal, every = 2500, timeout = 150_000 } = {}) {
   const giveUp = Date.now() + timeout;
@@ -102,7 +110,7 @@ export async function waitForPicture(id, { signal, every = 2500, timeout = 150_0
     if (signal?.aborted) return null;
     try {
       const wish = await api(`/api/wishes/${encodeURIComponent(id)}`);
-      if (!wish.picturePending) return wish.pictureUrl ?? null;
+      if (!wish.picturePending) return wish.pictureUrl ? wish : null;
     } catch { /* server restarting; keep trying */ }
   }
   return null;

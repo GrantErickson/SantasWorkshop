@@ -77,10 +77,11 @@ public sealed class PicturePainter(
             var version = wish.PictureVersion;
 
             var timer = Stopwatch.StartNew();
+            var plan = PicturePrompt.For(wish);
             byte[]? png = null;
             try
             {
-                png = await PaintAsync(wish, stoppingToken);
+                png = await PaintAsync(wish, plan.Prompt, stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
@@ -100,18 +101,25 @@ public sealed class PicturePainter(
             await File.WriteAllBytesAsync(path + ".tmp", png, stoppingToken);
             File.Move(path + ".tmp", path, overwrite: true);
             var seconds = Math.Round(timer.Elapsed.TotalSeconds, 1);
-            var saved = store.UpdateWish(wishId, w => { w.PictureStatus = PictureStatuses.Ready; w.PictureSeconds = seconds; });
-            logger.LogInformation("Painted wish {Number} in {Seconds}s ({Kb} KB)", wish.Number, seconds, png.Length / 1024);
+            var saved = store.UpdateWish(wishId, w =>
+            {
+                w.PictureStatus = PictureStatuses.Ready;
+                w.PictureSeconds = seconds;
+                w.PictureHidden = plan.Hidden;
+            });
+            logger.LogInformation("Painted wish {Number} in {Seconds}s ({Kb} KB), hiding {Hidden}",
+                wish.Number, seconds, png.Length / 1024, plan.Hidden);
 
             // Hidden wishes' ids stay private: only the wall's own wishes are announced.
-            if (saved is { IsOnWall: true }) hub.Publish("picture", new { id = saved.Id, pictureUrl = saved.PictureUrl });
+            if (saved is { IsOnWall: true })
+                hub.Publish("picture", new { id = saved.Id, pictureUrl = saved.PictureUrl, pictureFind = saved.PictureFind });
         }
     }
 
-    private async Task<byte[]?> PaintAsync(Wish wish, CancellationToken ct)
+    private async Task<byte[]?> PaintAsync(Wish wish, string prompt, CancellationToken ct)
     {
         var http = httpFactory.CreateClient(HttpClientName);
-        var body = new ImageRequest(_options.ImageDeployment!, PicturePrompt.For(wish), Width, Height);
+        var body = new ImageRequest(_options.ImageDeployment!, prompt, Width, Height);
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
@@ -381,7 +389,65 @@ public static class PicturePrompt
         "dominoes, marbles and bouncing balls in a chain reaction",
     ];
 
-    public static string For(Wish wish, Random? random = null)
+    /// <summary>
+    /// A Spokane landmark to hide in the picture, for guests to hunt for. Image models only have the words to go on,
+    /// so each says what it looks like in plain shapes, colors and materials, plus what it must NOT look like (the
+    /// usual wrong guesses). Researched Nov 2026 (Wikipedia, Spokesman-Review, Gonzaga). Never a logo or lettering.
+    /// </summary>
+    private sealed record Hideaway(string Name, string Look, string[] Places);
+
+    private static readonly string[] AnywherePlaces =
+    [
+        "as a little toy model sitting on a shelf or workbench",
+        "as a Christmas ornament dangling from part of the machine",
+        "in the background, as if seen through a window or far off across the snow",
+        "carried proudly under one elf's arm",
+        "peeking out from behind part of the machine",
+    ];
+
+    private static readonly Hideaway[] Hideaways =
+    [
+        new("the Garbage Goat",
+            "the Garbage Goat, Spokane's famous litter-eating sculpture: a knee-high billy goat welded together from rough, "
+            + "rusty-brown scrap steel, with legs made of old pipe, curled coiled-spring horns and railroad-spike eyes, its open "
+            + "mouth stretched forward like a vacuum nozzle as it gobbles up a crumpled scrap of paper. It stands in a little nook "
+            + "of dark basalt rock and wears a tiny Santa hat. It must look like a rusty welded-metal sculpture, not a real, "
+            + "furry or white goat",
+            [.. AnywherePlaces, "sitting in a corner of the scene, munching on the machine's scrap paper"]),
+        new("the Pavilion",
+            "a small model of the Riverfront Pavilion, Spokane's landmark from the 1974 World's Fair: a tall, lopsided, "
+            + "see-through cone made only of pale silvery-white steel cables that sweep up from a wide round base and spiral to "
+            + "one off-center pointed peak, like a circus tent with no fabric and no walls, its cables glowing with shifting "
+            + "rainbow lights. Not a solid tent, not symmetrical, no roof covering",
+            AnywherePlaces),
+        new("the Clocktower",
+            "a small model of Spokane's Great Northern Clocktower: a tall, slender, square red-brick tower with pale sandstone "
+            + "trim, a large round white clock face with simple hands and tick marks on each side near the top, narrow arched "
+            + "windows running up its sides, and a steep pointed pyramid roof topped with a little flagpole, with a Christmas "
+            + "wreath on the front. It stands on its own, attached to no building. Not Big Ben, no Gothic spires, not round",
+            AnywherePlaces),
+        new("the Monroe Street Bridge",
+            "a small model of Spokane's Monroe Street Bridge: a pale gray concrete bridge resting on one huge, graceful central "
+            + "arch with rows of smaller arches beside it, little open-sided lamp shelters standing on its deck, and a white, "
+            + "rushing waterfall tumbling beneath it. The arches are under the road, not over it: no towers, cables or steel "
+            + "trusses",
+            AnywherePlaces),
+        new("Spike the Bulldog",
+            "Spike, Gonzaga University's bulldog mascot: a chunky, cheerful, tough-looking charcoal-gray bulldog standing "
+            + "upright like a person, with a big head, droopy jowls, a little underbite, a furrowed brow and a lighter gray "
+            + "muzzle, wearing a spiked collar, a plain navy-blue basketball jersey trimmed in red, and an elf hat. Not a white "
+            + "or tan bulldog, and no lettering on the jersey",
+            [
+                "as one extra helper hanging out among the elves",
+                "peeking out from behind part of the machine",
+                "as a little plush toy sitting on a shelf",
+                "riding along on part of the machine, waving",
+            ]),
+    ];
+
+    public sealed record Plan(string Prompt, string Hidden);
+
+    public static Plan For(Wish wish, Random? random = null)
     {
         random ??= Random.Shared;
         string Pick(string[] options) => options[random.Next(options.Length)];
@@ -405,8 +471,13 @@ public static class PicturePrompt
         }
         prompt.Append($" {Pick(Moments)} The elves are a lively mix of ages, shapes and colorful outfits.");
         prompt.Append($" The scene is lit by {Pick(Lights)}. Composition: {Pick(Views)}. Full of charming little details to discover.");
+        // A hidden thing for guests to hunt for: easy enough to find in a minute, so small but complete and well drawn.
+        var hideaway = Hideaways[random.Next(Hideaways.Length)];
+        prompt.Append($" Hidden in the scene, {hideaway.Places[random.Next(hideaway.Places.Length)]}, is {hideaway.Look}.");
+        prompt.Append(" Make it small, about a tenth of the picture's width and away from the center, so it's a fun find rather");
+        prompt.Append(" than the subject, but complete, clearly drawn and easy to recognize once spotted.");
         prompt.Append(" Friendly and family-safe. No text anywhere: no letters, words, numbers, labels, signs or logos.");
-        return prompt.ToString();
+        return new Plan(prompt.ToString(), hideaway.Name);
     }
 
     private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

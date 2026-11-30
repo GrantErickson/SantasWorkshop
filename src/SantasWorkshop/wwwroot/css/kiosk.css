@@ -106,9 +106,11 @@ body.kiosk { overflow: hidden; user-select: none; -webkit-user-select: none; }
 
 .chips .chip { font-size: .95rem; }
 
-.k-send { font-size: 1.5rem; padding: .75em 2.2em; }
+.k-send { font-size: 1.5rem; padding: .75em 2.2em; transition: transform .12s ease, filter .12s ease, background .3s ease, box-shadow .3s ease, color .3s ease; }
 
-.k-fine { color: var(--muted); font-size: .9rem; margin-top: 1em; }
+/* Quiet until there's a wish in the box, then it lights up. */
+.k-send:not(.ready) { background: rgba(255, 255, 255, .08); box-shadow: none; color: var(--muted); }
+
 
 /* Working */
 .k-machine { width: min(34rem, 90vw); }

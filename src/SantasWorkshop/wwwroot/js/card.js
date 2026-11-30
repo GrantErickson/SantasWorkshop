@@ -78,17 +78,22 @@ async function showPicture(wish) {
   const caption = $("#cPictureCap");
   img.alt = `An AI-painted picture of the ${wish.blueprint.machineName}`;
   let url = wish.pictureUrl;
+  let find = wish.pictureFind;
   if (!url && wish.picturePending) {
     figure.classList.remove("hidden");
     figure.classList.add("painting");
     caption.textContent = "🎨 The elves are painting a picture of your machine. It'll appear here in a moment…";
-    url = await waitForPicture(wish.id);
+    const painted = await waitForPicture(wish.id);
+    url = painted?.pictureUrl;
+    find = painted?.pictureFind;
   }
   if (!url) { figure.classList.add("hidden"); return; }
   img.src = url;
   try { await img.decode(); } catch { figure.classList.add("hidden"); return; }
   figure.classList.remove("hidden", "painting");
-  caption.textContent = "🎨 Your machine, as painted by AI";
+  caption.textContent = find
+    ? `🎨 Your machine, as painted by AI. 🔍 The elves hid ${find} in it. Can you spot it?`
+    : "🎨 Your machine, as painted by AI";
 }
 
 function showThanks() {

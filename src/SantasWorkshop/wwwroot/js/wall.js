@@ -54,7 +54,7 @@ async function init() {
         setStats(stats);
         celebrate(item);
       },
-      picture: ({ id, pictureUrl }) => pictureReady(id, pictureUrl),
+      picture: ({ id, pictureUrl, pictureFind }) => pictureReady(id, pictureUrl, pictureFind),
       refresh: () => refresh(),
     },
     () => refresh(),
@@ -167,20 +167,21 @@ function showFeature({ justPainted = false } = {}) {
     <span class="wall-feature-hours">≈ <b>${fmt(item.hours)}</b> hrs/yr back</span>`;
   if (item.pictureUrl) {
     // Blueprint first, then turn over to the picture halfway through; straight away for one that was just painted.
-    featureFlip.show(item.pictureUrl, { turnOver: false });
-    featureTurnTimer = setTimeout(() => featureFlip.show(item.pictureUrl, { sound: justPainted }),
+    featureFlip.show(item.pictureUrl, { turnOver: false, find: item.pictureFind });
+    featureTurnTimer = setTimeout(() => featureFlip.show(item.pictureUrl, { sound: justPainted, find: item.pictureFind }),
       justPainted ? 1200 : FEATURE_SECONDS * 500);
   }
 }
 
 /** A wish's picture just finished painting: show it off, in the takeover if it's still up. */
-function pictureReady(id, pictureUrl) {
+function pictureReady(id, pictureUrl, pictureFind) {
   const item = items.find((i) => i.id === id);
   if (!item) return;
   item.pictureUrl = pictureUrl;
+  item.pictureFind = pictureFind;
   item.picturePending = false;
   if (celebrating?.id === id) {
-    celebrateFlip.show(pictureUrl, { sound: true });
+    celebrateFlip.show(pictureUrl, { sound: true, find: pictureFind });
     endCelebrationIn(PICTURE_HOLD_SECONDS);
   } else if (!celebrating) {
     const index = featurePool().indexOf(item);
