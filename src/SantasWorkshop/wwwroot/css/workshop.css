@@ -453,6 +453,10 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 .animate .bp-rise { animation: bp-rise 2.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 .animate .bp-rise-2 { animation-delay: -1.3s; }
 
+/* The fairy lights strung along the top of a blueprint twinkle, each out of step with its neighbours. */
+@keyframes bp-twinkle { 0%, 100% { opacity: 1; } 45% { opacity: 1; } 60% { opacity: .35; } 75% { opacity: 1; } }
+.animate .bp-twinkle { animation: bp-twinkle 3s ease-in-out infinite; }
+
 /* Whole-part idle motion: each part on a blueprint gets one, out of step with its neighbours. */
 @keyframes bp-idle-bounce {
   0%, 62%, 100% { transform: translateY(0) scale(1, 1); }
