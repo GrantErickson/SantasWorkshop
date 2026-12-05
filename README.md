@@ -66,17 +66,27 @@ The booth runs at **https://intellitect-santa.azurewebsites.net**.
 | App Service plan | `CoalesceAppServicePlan` (Windows, P1v3) in `CoalesceResourceGroup`. It's shared with other IntelliTect sites, so the booth costs nothing extra. |
 | Site | `intellitect-santa`: .NET 10, 64-bit, Always On, HTTPS only |
 
-**To deploy a change**, sign in with `az login` using your IntelliTect account, then run this from the repo root in
-PowerShell:
+**To deploy a change**, merge it into `main`. The [Deploy](.github/workflows/deploy.yml) GitHub Action deploys any
+change under `src/` (or to the deploy script or workflow). To deploy without a change, use **Actions → Deploy → Run
+workflow**. Either way the action runs `./deploy.ps1`, which builds a Release copy, uploads it, and checks that the
+site answers. Guests' data in `App_Data/` is never included. On the server, wishes and leads live in `D:\home\data`,
+which survives deploys and restarts.
+
+A deploy restarts the site: the TVs reconnect on their own, but a wish in progress on the kiosk would fail. **During
+the party, turn deploys off** with **Actions → Deploy → ⋯ → Disable workflow**, and turn them back on afterwards.
+
+The action signs in to Azure without a stored password. GitHub's OIDC token is trusted by the managed identity
+`intellitect-santa-github-deploy` in the booth's resource group, which may deploy to the `intellitect-santa` site
+and nothing else. The token is accepted only from this repo's `production` environment, which only `main` can deploy
+to. That environment holds `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` as variables. They are IDs,
+not secrets.
+
+**To deploy from your own computer instead**, for example if GitHub is down, sign in with `az login` using your
+IntelliTect account, then run this from the repo root in PowerShell:
 
 ```powershell
 ./deploy.ps1
 ```
-
-It builds a Release copy, uploads it, and checks that the site answers. Guests' data in `App_Data/` is never
-included. On the server, wishes and leads live in `D:\home\data`, which survives deploys and restarts. A deploy
-restarts the site: the TVs reconnect on their own, but a wish in progress on the kiosk would fail, so avoid deploying
-in the middle of the party.
 
 **Settings and secrets** are set in the Azure portal (the site's **Settings → Environment variables** page), never in
 this repo, which is public. Changing one restarts the site. Double underscores are how .NET reads nested settings
@@ -105,10 +115,28 @@ az webapp config appsettings set --subscription $sub -g $rg -n $app --settings `
   "Workshop__PublicBaseUrl=https://$app.azurewebsites.net" 'Workshop__DataDirectory=D:\home\data'
 ```
 
-Then add `ANTHROPIC_API_KEY`, `Workshop__AdminKey` and `Workshop__KioskKey` in the portal and run `./deploy.ps1`.
+Then add `ANTHROPIC_API_KEY`, `Workshop__AdminKey` and `Workshop__KioskKey` in the portal.
+
+The GitHub Action needs its deploy identity back too. Continuing in the same PowerShell session, this recreates it and
+points the `production` environment's `AZURE_CLIENT_ID` at it:
+
+```powershell
+$id = "intellitect-santa-github-deploy"
+az identity create --subscription $sub -g $rg -n $id -l westus --output none
+az identity federated-credential create --subscription $sub -g $rg --identity-name $id -n github-production `
+  --issuer https://token.actions.githubusercontent.com --audiences api://AzureADTokenExchange `
+  --subject "repo:GrantErickson/SantasWorkshop:environment:production"
+az role assignment create --assignee-principal-type ServicePrincipal --role "Website Contributor" `
+  --assignee-object-id (az identity show --subscription $sub -g $rg -n $id --query principalId -o tsv) `
+  --scope (az webapp show --subscription $sub -g $rg -n $app --query id -o tsv)
+gh variable set AZURE_CLIENT_ID --env production --body (az identity show --subscription $sub -g $rg -n $id --query clientId -o tsv)
+```
+
+Then run **Actions → Deploy → Run workflow**, or `./deploy.ps1`.
 
 **After the party**, download the leads CSV from admin first, because deleting the site deletes its data. Then remove
-the booth. This deletes only the booth's resource group; the shared plan and its other sites stay.
+the booth. This deletes only the booth's resource group, including the action's deploy identity; the shared plan and
+its other sites stay. Disable the Deploy workflow too, since it has nothing left to deploy to.
 
 ```powershell
 az group delete --subscription "Microsoft Partner Azure Sponsorship" -n intellitect-santa

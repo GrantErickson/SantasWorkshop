@@ -1,0 +1,53 @@
+# Deploys the booth to https://intellitect-santa.azurewebsites.net with the same ./deploy.ps1 used from a laptop.
+# It runs when a change to the app reaches main, or by hand: Actions → Deploy → Run workflow.
+#
+# A deploy restarts the site, and a wish in progress on the kiosk would fail. During the party, turn this off with
+# Actions → Deploy → ⋯ → Disable workflow, and turn it back on afterwards.
+#
+# Azure sign-in uses GitHub's OIDC token, so no Azure password is stored here. The token is trusted only for this
+# repo's "production" environment, which only main can deploy to. The identity it signs in as,
+# intellitect-santa-github-deploy, can deploy to the booth's site and nothing else. See the README's deploy section.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "deploy.ps1"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # to sign in to Azure with GitHub's OIDC token
+  contents: read
+
+# One deploy at a time; a newer push waits for the one in progress instead of cutting it off.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The site runs on Windows App Service, so build on Windows, as deploy.ps1 does on a laptop.
+    runs-on: windows-latest
+    environment:
+      name: production
+      url: https://intellitect-santa.azurewebsites.net
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build, deploy and check the site answers
+        shell: pwsh
+        run: ./deploy.ps1
