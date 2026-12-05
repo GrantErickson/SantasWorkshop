@@ -79,7 +79,10 @@ The action signs in to Azure without a stored password. GitHub's OIDC token is t
 `intellitect-santa-github-deploy` in the booth's resource group, which may deploy to the `intellitect-santa` site
 and nothing else. The token is accepted only from this repo's `production` environment, which only `main` can deploy
 to. That environment holds `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` as variables. They are IDs,
-not secrets.
+not secrets. GitHub names the token's subject with the account's and repo's ID numbers
+(`repo:GrantErickson@5058658/SantasWorkshop@1469413438:environment:production`), so a renamed or re-created repo
+doesn't inherit access. If the Azure sign-in step fails with `AADSTS700213`, the run log prints the subject GitHub
+sent; update the identity's federated credential to match.
 
 **To deploy from your own computer instead**, for example if GitHub is down, sign in with `az login` using your
 IntelliTect account, then run this from the repo root in PowerShell:
@@ -125,7 +128,7 @@ $id = "intellitect-santa-github-deploy"
 az identity create --subscription $sub -g $rg -n $id -l westus --output none
 az identity federated-credential create --subscription $sub -g $rg --identity-name $id -n github-production `
   --issuer https://token.actions.githubusercontent.com --audiences api://AzureADTokenExchange `
-  --subject "repo:GrantErickson/SantasWorkshop:environment:production"
+  --subject "repo:GrantErickson@5058658/SantasWorkshop@1469413438:environment:production"
 az role assignment create --assignee-principal-type ServicePrincipal --role "Website Contributor" `
   --assignee-object-id (az identity show --subscription $sub -g $rg -n $id --query principalId -o tsv) `
   --scope (az webapp show --subscription $sub -g $rg -n $app --query id -o tsv)
