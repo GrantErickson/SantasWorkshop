@@ -274,7 +274,7 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
 /* The at-a-glance answer: three icon beats, what comes in → what AI does → what you get. */
 .glance-beats {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(1.9em, .3fr) minmax(0, 1fr) minmax(1.9em, .3fr) minmax(0, 1fr); /* the arrows stretch on wide cards */
   align-items: start;
   gap: .35em;
   margin: .6em 0 1em;
@@ -319,38 +319,59 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
   box-shadow: inset 0 0 0 2px rgba(168, 122, 28, .32), inset -4px -6px 10px rgba(168, 122, 28, .18), 0 4px 10px rgba(0, 0, 0, .12);
 }
 
+/* The AI's bauble glows, with gold sparkles twinkling around it. */
+.g-ai .g-icon { animation: g-glow 2.2s ease-in-out 1.4s infinite; }
+@keyframes g-glow { 50% { filter: drop-shadow(0 0 .22em rgba(244, 201, 93, .95)); } }
+
+.g-sparkles i {
+  position: absolute;
+  width: .5em;
+  height: .5em;
+  background: #f0b429;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: 0;
+  animation: g-twinkle 2.2s ease-in-out infinite;
+}
+
+.g-sparkles i:nth-child(1) { right: -.3em; top: -.05em; animation-delay: 1.5s; }
+.g-sparkles i:nth-child(2) { left: -.36em; top: 1em; width: .38em; height: .38em; animation-delay: 2.2s; }
+.g-sparkles i:nth-child(3) { right: -.22em; bottom: -.14em; width: .32em; height: .32em; animation-delay: 2.9s; }
+@keyframes g-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } }
+
 .g-text { font-weight: 800; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
 
-/* A short line with a chevron head, level with the middle of the icons. */
+/* A candy-cane arrow, its stripes flowing towards the next beat, level with the middle of the baubles (below their caps). */
 .g-arrow {
   position: relative;
-  width: 1.3em;
-  height: 2px;
-  margin-top: calc(1.7em * (2.3 / 2 + .3) - 1px); /* level with the middle of the baubles, below their caps */
-  background: var(--pine);
-  opacity: .6;
+  height: .4em;
+  margin: calc(1.7em * (2.3 / 2 + .3) - .2em) .4em 0 0; /* the head hangs off the right end */
+  border-radius: 999px 0 0 999px;
+  background: linear-gradient(-45deg, var(--berry) 25%, #fff 25% 50%, var(--berry) 50% 75%, #fff 75%) 0 0 / .56em .56em;
+  box-shadow: inset 0 0 0 1px rgba(200, 36, 58, .35);
 }
 
 .g-arrow::after {
   content: "";
   position: absolute;
-  right: 0;
+  left: 100%;
   top: 50%;
-  width: .42em;
-  height: .42em;
-  border-top: 2px solid var(--pine);
-  border-right: 2px solid var(--pine);
-  transform: translateY(-50%) rotate(45deg);
+  width: .45em;
+  height: .72em;
+  transform: translateY(-50%);
+  background: var(--berry);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 /* The beats pop in one after another, so the eye follows them in order. */
 .g-beat { animation: g-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(.3s + var(--i, 0) * .45s); }
-.g-arrow { animation: g-draw .35s ease-out both; animation-delay: calc(.1s + var(--i, 0) * .45s); }
+.g-arrow { animation: g-draw .35s ease-out calc(.1s + var(--i, 0) * .45s) both, g-flow .9s linear infinite; }
 @keyframes g-pop { from { opacity: 0; transform: translateY(10px) scale(.6); } }
 @keyframes g-draw { from { opacity: 0; transform: scaleX(0); transform-origin: left; } }
+@keyframes g-flow { to { background-position: .56em 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-beat, .g-arrow { animation: none; }
+  .g-beat, .g-arrow, .g-ai .g-icon { animation: none; }
+  .g-sparkles { display: none; }
 }
 
 /* Blueprint card wrapper (the SVG itself comes from blueprint.js) */

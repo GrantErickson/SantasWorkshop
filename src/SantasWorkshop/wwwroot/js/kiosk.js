@@ -1,4 +1,4 @@
-import { $, $$, api, applyBranding, esc, glanceHtml, hasGlance, practicalHtml, snow } from "./common.js";
+import { $, $$, api, applyBranding, countTo, esc, glanceHtml, hasGlance, practicalHtml, snow } from "./common.js";
 import { renderBlueprint } from "./blueprint.js";
 import { thinkingMachine } from "./thinking-machine.js";
 import { hushMusic, setUpSound, sfx, showNowPlaying, startMachine, startMusic } from "./sound.js";
@@ -8,6 +8,7 @@ const RESULT_IDLE_SECONDS = 120; // reset to the start screen after this long wi
 const ASK_IDLE_SECONDS = 75;     // clear a half-typed wish someone walked away from
 const GLANCE_SECONDS = 8;        // how long the at-a-glance answer shows before its card turns over to the details
 const TURN_GAP_MS = 1800;        // the result screen's two cards never turn over on their own within this long of each other
+const HOURS_COUNT_DELAY_MS = 1700; // the at-a-glance hours start counting up as their ribbon pops in (.glance-hours in kiosk.css)
 
 const IDEAS = [
   "do our expense reports", "triage the support inbox", "write proposals", "take meeting notes",
@@ -304,12 +305,21 @@ function showAnswer(wish) {
     if (!toDetails) back.scrollTop = 0;
   };
   turn(false);
+  countUpHours(host.querySelector(".g-count"), wish.practical.hoursSavedPerYear, mine);
   front.addEventListener("click", () => { sfx("tap"); turn(true); });
   back.querySelector(".g-back").addEventListener("click", () => { sfx("tap"); turn(false); });
   answerTimer = setTimeout(async () => {
     await takeTurn();
     if (mine === answerGeneration && !host.classList.contains("flipped")) turn(true);
   }, GLANCE_SECONDS * 1000);
+}
+
+/** The hours on the ribbon count up from zero as the ribbon pops in (its CSS delay), then settle on the estimate. */
+function countUpHours(el, hours, mine) {
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.textContent = "0";
+  el.dataset.value = 0;
+  setTimeout(() => { if (mine === answerGeneration) countTo(el, Math.round(hours), { duration: 1300 }); }, HOURS_COUNT_DELAY_MS);
 }
 
 /** Waits until neither card on the result screen has just turned over by itself, so the two never flip at once. */

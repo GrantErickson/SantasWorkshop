@@ -113,21 +113,30 @@ export function snow(canvas, { count = 90 } = {}) {
 /** True when the wish has the at-a-glance summary (wishes made before it existed don't). */
 export const hasGlance = (wish) => (wish.practical?.tldr?.length ?? 0) >= 3;
 
-/** The summary's three beats, icon over a few words, with arrows between: what comes in → what AI does → what you get. */
+/**
+ * The summary's three beats, icon over a few words, with arrows between: what comes in → what AI does → what you get.
+ * The middle one, what the AI does, gets sparkles. Each arrow has its beat's --i, so it draws just before that beat.
+ */
 function beatsHtml(p) {
   return `<div class="glance-beats">${p.tldr.slice(0, 3).map((b, i) => `
-      ${i ? `<span class="g-arrow" aria-hidden="true"></span>` : ""}
-      <div class="g-beat" style="--i:${i}"><span class="g-icon" aria-hidden="true">${esc(b.icon)}</span><span class="g-text">${esc(b.text)}</span></div>`).join("")}
+      ${i ? `<span class="g-arrow" style="--i:${i}" aria-hidden="true"></span>` : ""}
+      <div class="g-beat${i === 1 ? " g-ai" : ""}" style="--i:${i}"><span class="g-icon" aria-hidden="true">${esc(b.icon)}${
+        i === 1 ? `<span class="g-sparkles"><i></i><i></i><i></i></span>` : ""
+      }</span><span class="g-text">${esc(b.text)}</span></div>`).join("")}
     </div>`;
 }
 
-/** The kiosk's at-a-glance face of the "how AI could really do this" card: the three beats and the hours. */
+/**
+ * The kiosk's at-a-glance face of the "how AI could really do this" card: the three beats and the hours.
+ * The hours number is .g-count, so the kiosk can count it up.
+ */
 export function glanceHtml(wish) {
   const p = wish.practical;
+  const hours = fmt(p.hoursSavedPerYear);
   return `
     <div class="eyebrow">How AI could really do this</div>
     ${beatsHtml(p)}
-    <div class="glance-hours"><span class="num">≈ ${fmt(p.hoursSavedPerYear)}</span><span class="unit">hours a year back</span></div>`;
+    <div class="glance-hours"><span class="num">≈ <span class="g-count" style="min-width:${hours.length}ch">${hours}</span></span><span class="unit">hours a year back</span></div>`;
 }
 
 /**
