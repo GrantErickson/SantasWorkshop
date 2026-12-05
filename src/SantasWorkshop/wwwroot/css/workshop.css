@@ -411,6 +411,37 @@ button.chip:hover { background: rgba(255, 255, 255, .16); color: var(--snow); }
   line-height: 1.2;
 }
 
+/* What the elves hid in the picture, for people to hunt for: a gold banner across the top, popping in once the card
+   has turned over, with its magnifying glass sweeping back and forth. */
+.picture-find {
+  position: absolute;
+  top: 4%;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: 92%;
+  margin-inline: auto;
+  padding: .4em 1.1em .45em .9em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a, var(--gold));
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .7), 0 6px 18px rgba(0, 0, 0, .4);
+}
+
+.picture-find b { font-weight: 900; color: var(--berry); }
+.pf-glass { display: inline-block; }
+
+.flip.flipped .picture-find { animation: pf-in .6s cubic-bezier(.3, 1.5, .5, 1) .7s both; }
+.flip.flipped .pf-glass { animation: pf-sweep 1.8s ease-in-out 1.3s infinite; }
+@keyframes pf-in { from { opacity: 0; transform: translateY(-.6em) scale(.7); } }
+@keyframes pf-sweep { 0%, 100% { transform: translateX(0) rotate(0); } 30% { transform: translateX(-.15em) rotate(-14deg); } 70% { transform: translateX(.15em) rotate(14deg); } }
+
+@media (prefers-reduced-motion: reduce) { .flip.flipped .picture-find, .flip.flipped .pf-glass { animation: none; } }
+
 /* A card that turns over from the blueprint (front) to the picture (back). */
 .flip { position: relative; perspective: 2400px; }
 .flip-inner { display: grid; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, 1.25, .5, 1); }

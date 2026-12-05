@@ -1,6 +1,6 @@
 // The AI-painted picture of a wish's machine. It's painted in the background after the blueprint appears, so
 // screens show the blueprint first, then turn the card over to the picture when it's ready.
-import { api } from "./common.js";
+import { api, esc } from "./common.js";
 import { sfx } from "./sound.js";
 
 const FLIP_HTML = `
@@ -8,6 +8,7 @@ const FLIP_HTML = `
     <div class="blueprint-card flip-front"></div>
     <div class="picture-card flip-back" aria-hidden="true">
       <img alt="">
+      <span class="picture-find hidden"></span>
       <span class="picture-tag">🎨 Painted by AI</span>
     </div>
   </div>
@@ -24,7 +25,7 @@ export function makeFlip(host, { interactive = false } = {}) {
   const front = host.querySelector(".flip-front");
   const back = host.querySelector(".flip-back");
   const img = back.querySelector("img");
-  const tag = back.querySelector(".picture-tag");
+  const findBanner = back.querySelector(".picture-find");
   const button = host.querySelector(".flip-btn");
   let state = "none"; // none | pending | ready
   let flipped = false;
@@ -42,6 +43,12 @@ export function makeFlip(host, { interactive = false } = {}) {
     button.textContent = state === "pending"
       ? "🎨 The elves are painting it…"
       : flipped ? "📐 See the blueprint" : "🖼️ See the picture";
+  };
+
+  /** The banner inviting people to hunt for the hidden landmark; the "Painted by AI" tag stays either way. */
+  const setFind = (find) => {
+    findBanner.innerHTML = find ? `<span class="pf-glass">🔍</span> Can you spot <b>${esc(find)}</b>?` : "";
+    findBanner.classList.toggle("hidden", !find);
   };
 
   const turn = (on) => {
@@ -66,6 +73,7 @@ export function makeFlip(host, { interactive = false } = {}) {
       shown = "";
       img.removeAttribute("src");
       img.alt = item?.blueprint?.machineName ? `An AI-painted picture of the ${item.blueprint.machineName}` : "";
+      setFind(null);
       render();
     },
     pending() { state = "pending"; render(); },
@@ -73,11 +81,11 @@ export function makeFlip(host, { interactive = false } = {}) {
     none() { state = "none"; flipped = false; render(); },
     /**
      * Loads the picture, then (by default) turns the card over to it. Resolves false if it couldn't load.
-     * `find` is the little Spokane landmark the elves hid in it, which the tag invites people to look for.
+     * `find` is the little Spokane landmark the elves hid in it, which a banner across the top invites people to look for.
      */
     async show(url, { turnOver = true, sound = false, find = null } = {}) {
       const mine = generation;
-      tag.textContent = pictureTag(find);
+      setFind(find);
       if (shown !== url) {
         img.src = url;
         let loaded = true;
@@ -95,9 +103,6 @@ export function makeFlip(host, { interactive = false } = {}) {
     turn,
   };
 }
-
-/** The label on a painted picture: what's hidden in it to find, if anything. */
-export const pictureTag = (find) => (find ? `🔍 Can you spot ${find}?` : "🎨 Painted by AI");
 
 /**
  * Checks on a wish until its picture is painted. Resolves with the wish (its pictureUrl and pictureFind), or null if
