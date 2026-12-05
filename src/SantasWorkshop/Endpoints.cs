@@ -22,20 +22,21 @@ public sealed record PictureRequest(string? Action);
 public sealed record CardDto(
     string Id, int Number, DateTimeOffset CreatedAt, string Text, string WallText, string Category,
     bool Appropriate, string Source, double ElapsedSeconds, Blueprint Blueprint, PracticalPlan Practical, bool LeadSubmitted,
-    string? PictureUrl, bool PicturePending)
+    string? PictureUrl, bool PicturePending, string? PictureFind)
 {
     public static CardDto From(Wish w, bool leadSubmitted) => new(
         w.Id, w.Number, w.CreatedAt, w.Text, w.WallText, w.Category, w.Appropriate, w.Source, w.ElapsedSeconds,
-        w.Blueprint, w.Practical, leadSubmitted, w.PictureUrl, w.PicturePending);
+        w.Blueprint, w.Practical, leadSubmitted, w.PictureUrl, w.PicturePending, w.PictureFind);
 }
 
 /// <summary>What the public TV wall sees. Never includes the original text.</summary>
 public sealed record WallItem(
     string Id, int Number, string WallText, string Category, int Hours, DateTimeOffset CreatedAt, Blueprint Blueprint,
-    string? PictureUrl, bool PicturePending)
+    string? PictureUrl, bool PicturePending, string? PictureFind)
 {
     public static WallItem From(Wish w) =>
-        new(w.Id, w.Number, w.WallText, w.Category, w.Practical.HoursSavedPerYear, w.CreatedAt, w.Blueprint, w.PictureUrl, w.PicturePending);
+        new(w.Id, w.Number, w.WallText, w.Category, w.Practical.HoursSavedPerYear, w.CreatedAt, w.Blueprint, w.PictureUrl,
+            w.PicturePending, w.PictureFind);
 }
 
 public static class Endpoints

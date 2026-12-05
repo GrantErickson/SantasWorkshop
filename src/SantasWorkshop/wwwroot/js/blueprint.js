@@ -1024,6 +1024,8 @@ export function renderBlueprint(wish, { company = "IntelliTect", mark = "", anim
   const titleSize = Math.max(26, Math.min(44, 600 / (name.length * 0.5)));
   const drawingNo = `SW-${String(wish.number ?? 0).padStart(4, "0")}`;
   const fine = wrapText(bp.fineprint || "", 62).slice(0, 2);
+  // Last to use `rand`, so the festive touches never change a machine's layout.
+  const deco = festive(rand, ground);
 
   return `
 <svg class="${animate ? "animate" : ""}" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -1043,8 +1045,10 @@ export function renderBlueprint(wish, { company = "IntelliTect", mark = "", anim
   </defs>
   <rect width="960" height="600" fill="url(#${id}-glow)"/>
   <rect width="960" height="600" fill="url(#${id}-major)"/>
+  ${deco.snowfall}
   <g fill="none" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="16" y="16" width="928" height="568" stroke-opacity=".55" stroke-width="2"/>
+    <rect x="16" y="16" width="928" height="568" stroke-opacity=".9" stroke-width="5"/>
+    <rect x="16" y="16" width="928" height="568" stroke="#e8384f" stroke-width="5" stroke-dasharray="14 14" stroke-linecap="butt"/>
     <rect x="24" y="24" width="912" height="552" stroke-opacity=".3" stroke-width="1"/>
 
     <text x="52" y="84" font-size="${titleSize.toFixed(0)}" fill="${LINE}" stroke="none">${esc(name)}</text>
@@ -1096,6 +1100,89 @@ export function renderBlueprint(wish, { company = "IntelliTect", mark = "", anim
       </g>
       ${mark ? `<image href="${esc(mark)}" x="912" y="548.5" width="14" height="23" opacity=".9"/>` : ""}
     </g>
+    ${deco.drifts}
+    ${deco.lights}
   </g>
 </svg>`;
+}
+
+// ---- Holiday dressing --------------------------------------------------------
+
+const BULBS = ["#ff5a6e", "#ffd27a", "#5fe39a", "#7cc4ff", "#ff9de2"];
+
+/** A six-armed snowflake in blueprint line style, centred on (0,0). */
+function flake(r) {
+  const arms = [0, 60, 120].map((a) => {
+    const t = (a * Math.PI) / 180, c = Math.cos(t) * r, s = Math.sin(t) * r;
+    return `M${(-c).toFixed(1)},${(-s).toFixed(1)} L${c.toFixed(1)},${s.toFixed(1)}`;
+  }).join(" ");
+  const tips = [0, 60, 120, 180, 240, 300].map((a) => {
+    const t = (a * Math.PI) / 180, k = r * 0.6, w = r * 0.28;
+    const x = Math.cos(t) * k, y = Math.sin(t) * k;
+    const nx = -Math.sin(t) * w, ny = Math.cos(t) * w, bx = Math.cos(t) * w, by = Math.sin(t) * w;
+    return `M${(x + nx + bx).toFixed(1)},${(y + ny + by).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)} L${(x - nx + bx).toFixed(1)},${(y - ny + by).toFixed(1)}`;
+  }).join(" ");
+  return `<path d="${arms} ${tips}"/>`;
+}
+
+/**
+ * The festive layer: snow drifting down behind the drawing, fairy lights strung along the top of the frame,
+ * snow banked against the floor and on the title block, and a sprig of holly. Placed in the margins the machine
+ * never uses (the top band above the title, the ends of the floor, the gap above the title block).
+ */
+function festive(rand, ground) {
+  // Snowflakes: faint, so they read as weather behind the drawing rather than part of it.
+  const snowfall = `<g fill="none" stroke="${LINE}" stroke-width="1.3" stroke-linecap="round" stroke-opacity=".3">${
+    Array.from({ length: 16 }, () => {
+      const x = 30 + rand() * 900, r = 4 + rand() * 5, drift = (rand() - 0.5) * 60;
+      const dur = 16 + rand() * 12, begin = -rand() * dur, y = 30 + rand() * 540;
+      if (!motion) return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)})">${flake(r)}</g>`;
+      return `<g>${flake(r)}<animateTransform attributeName="transform" type="translate" values="${x.toFixed(0)},-12; ${(x + drift).toFixed(0)},612"
+        dur="${dur.toFixed(1)}s" begin="${begin.toFixed(1)}s" repeatCount="indefinite"/></g>`;
+    }).join("")}</g>`;
+
+  // Fairy lights: a cord swagged between hooks on the frame, with a bulb hanging at three points on each swag.
+  const swags = 8, left = 36, right = 924, top = 16, sag = 16;
+  const step = (right - left) / swags;
+  let cord = `M${left},${top}`;
+  let bulbs = "";
+  for (let s = 0; s < swags; s++) {
+    const x0 = left + s * step, x1 = x0 + step, cx = x0 + step / 2;
+    cord += ` Q${cx.toFixed(1)},${top + sag * 2} ${x1.toFixed(1)},${top}`;
+    for (const t of [0.25, 0.5, 0.75]) {
+      // A point on the quadratic swag, and the tilt of the cord there, so each bulb hangs naturally.
+      const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t ** 2 * x1;
+      const y = top + 2 * (1 - t) * t * sag * 2;
+      const tilt = Math.atan(((1 - 2 * t) * 4 * sag) / step) * (180 / Math.PI);
+      const color = BULBS[(s * 3 + Math.round(t * 4)) % BULBS.length];
+      const delay = (-rand() * 3).toFixed(2);
+      bulbs += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${tilt.toFixed(1)})">
+        <circle cy="9" r="9" fill="${color}" fill-opacity=".22" stroke="none" class="bp-twinkle" style="animation-delay:${delay}s"/>
+        <rect x="-2.6" y="-1" width="5.2" height="4.5" rx="1" fill="#9fb4cc" stroke="none"/>
+        <path d="M0,3 C-4.5,5.5 -4.5,12 0,15 C4.5,12 4.5,5.5 0,3 Z" fill="${color}" stroke="none" class="bp-twinkle" style="animation-delay:${delay}s"/>
+        <ellipse cx="-1.4" cy="7.5" rx="1" ry="2" fill="#fff" fill-opacity=".7" stroke="none"/>
+      </g>`;
+    }
+  }
+  const lights = `<path d="${cord}" stroke="#0e2c52" stroke-width="2"/>${bulbs}`;
+
+  // Snow banked at both ends of the floor, and capping the title block, with a sprig of holly tucked on top.
+  const snow = 'fill="#f4f9ff" stroke="none"';
+  const drifts = `
+    <path d="M70,${ground} Q74,${ground - 9} 84,${ground - 9} Q92,${ground - 15} 102,${ground - 8} Q110,${ground - 5} 114,${ground} Z" ${snow}/>
+    <path d="M846,${ground} Q852,${ground - 7} 862,${ground - 8} Q872,${ground - 14} 882,${ground - 7} Q889,${ground - 4} 890,${ground} Z" ${snow}/>
+    <path d="M622,513 Q623,506 636,506 Q660,502 690,505 Q730,500 780,504 Q840,500 880,505 Q920,502 937,506 L937,513
+      Q900,513 862,513 Q858,513 856,517 Q853,520 851,516 Q848,513 760,513 Q712,513 709,517 Q706,519 704,516
+      Q701,513 622,513 Z" ${snow}/>
+    <g transform="translate(594,477) scale(.62)" stroke="none">
+      <path d="M50 40Q40 30 34 32Q32 24 24 25Q22 17 14 18Q10 12 3 12Q6 20 9 23Q7 30 15 32Q13 40 22 40Q26 46 34 44Q42 47 50 40Z" fill="#3aa36a"/>
+      <path d="M50 40Q30 28 8 16" stroke="#1a5e3a" stroke-width="1.6" fill="none"/>
+      <path d="M50 40Q60 30 66 32Q68 24 76 25Q78 17 86 18Q90 12 97 12Q94 20 91 23Q93 30 85 32Q87 40 78 40Q74 46 66 44Q58 47 50 40Z" fill="#2e8b57"/>
+      <path d="M50 40Q70 28 92 16" stroke="#1a5e3a" stroke-width="1.6" fill="none"/>
+      <circle cx="50" cy="42" r="6.5" fill="#e8384f"/><circle cx="42" cy="49" r="6" fill="#d93047"/><circle cx="58" cy="49" r="6" fill="#c8243a"/>
+      <circle cx="48" cy="40" r="1.8" fill="#fff" fill-opacity=".8"/><circle cx="40" cy="47" r="1.6" fill="#fff" fill-opacity=".7"/>
+      <circle cx="56" cy="47" r="1.6" fill="#fff" fill-opacity=".7"/>
+    </g>`;
+
+  return { snowfall, lights, drifts };
 }

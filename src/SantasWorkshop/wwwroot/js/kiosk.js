@@ -117,6 +117,7 @@ async function init() {
   showAsk();
 
   $("#wishForm").addEventListener("submit", (e) => { e.preventDefault(); makeWish(); });
+  $("#wishText").addEventListener("input", syncSend);
   $("#wishText").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); makeWish(); }
   });
@@ -138,12 +139,18 @@ function showAsk() {
   show("ask");
   $("#wishText").value = "";
   $("#sendBtn").disabled = false;
+  syncSend();
   const picks = [...IDEAS].sort(() => Math.random() - 0.5).slice(0, 6);
   $("#chips").innerHTML = picks.map((i) => `<button type="button" class="chip">${esc(i)}</button>`).join("");
   for (const chip of $$("#chips .chip")) {
-    chip.addEventListener("click", () => { sfx("tap"); $("#wishText").value = chip.textContent; $("#wishText").focus(); });
+    chip.addEventListener("click", () => { sfx("tap"); $("#wishText").value = chip.textContent; syncSend(); $("#wishText").focus(); });
   }
   setIdle(ASK_IDLE_SECONDS, showAsk);
+}
+
+/** The send button only lights up once there's a wish in the box (it still nudges the guest if tapped while empty). */
+function syncSend() {
+  $("#sendBtn").classList.toggle("ready", $("#wishText").value.trim().length >= 3);
 }
 
 async function makeWish() {
@@ -247,7 +254,7 @@ function showResult(wish) {
   sfx("fanfare");
   startMachine((wish.blueprint?.modules ?? []).map((m) => m.kind), resultFlip.front.querySelector("svg"), { delay: 1 });
   setIdle(RESULT_IDLE_SECONDS, showAsk, true);
-  if (wish.pictureUrl) resultFlip.show(wish.pictureUrl, { turnOver: false });
+  if (wish.pictureUrl) resultFlip.show(wish.pictureUrl, { turnOver: false, find: wish.pictureFind });
   else if (wish.picturePending) showPictureWhenPainted(wish.id);
 }
 
@@ -255,11 +262,11 @@ function showResult(wish) {
 async function showPictureWhenPainted(id) {
   pictureWatch?.abort();
   const watch = (pictureWatch = new AbortController());
-  const url = await waitForPicture(id, { signal: watch.signal });
+  const painted = await waitForPicture(id, { signal: watch.signal });
   if (watch.signal.aborted) return;
-  if (url) await takeTurn();
+  if (painted) await takeTurn();
   if (watch.signal.aborted) return;
-  if (url && await resultFlip.show(url, { sound: true })) bumpIdle();
+  if (painted && await resultFlip.show(painted.pictureUrl, { sound: true, find: painted.pictureFind })) bumpIdle();
   else resultFlip.none();
 }
 
@@ -285,7 +292,7 @@ function showAnswer(wish) {
       </div>
       <div class="practical flip-front glance-face">
         ${glanceHtml(wish)}
-        <span class="g-more"><span class="g-hand" aria-hidden="true">👆</span> Tap to see how it works</span>
+        <span class="g-more">👆 Tap to see how it works</span>
       </div>
     </div>`;
   const front = host.querySelector(".flip-front");
@@ -364,6 +371,7 @@ function startListening(Recognition) {
   recognition.onresult = (e) => {
     const said = [...e.results].map((r) => r[0].transcript).join(" ");
     box.value = (before + said.replace(/^\s*i wish (ai|it) would\s*/i, "")).trim();
+    syncSend();
   };
   recognition.onend = stopListening;
   recognition.onerror = stopListening;

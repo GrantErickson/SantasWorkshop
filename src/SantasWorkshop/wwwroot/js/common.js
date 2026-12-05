@@ -113,21 +113,21 @@ export function snow(canvas, { count = 90 } = {}) {
 /** True when the wish has the at-a-glance summary (wishes made before it existed don't). */
 export const hasGlance = (wish) => (wish.practical?.tldr?.length ?? 0) >= 3;
 
-/** Which beat is which: each one's icon is a different colour of Christmas bauble, and the AI's one twinkles. */
-const BEAT_KINDS = ["in", "ai", "out"];
-
-/** The summary's three beats, icon over a few words, with arrows between: what comes in → what AI does → what you get. */
+/**
+ * The summary's three beats, icon over a few words, with arrows between: what comes in → what AI does → what you get.
+ * The middle one, what the AI does, gets sparkles. Each arrow has its beat's --i, so it draws just before that beat.
+ */
 function beatsHtml(p) {
   return `<div class="glance-beats">${p.tldr.slice(0, 3).map((b, i) => `
       ${i ? `<span class="g-arrow" style="--i:${i}" aria-hidden="true"></span>` : ""}
-      <div class="g-beat g-${BEAT_KINDS[i]}" style="--i:${i}"><span class="g-icon" aria-hidden="true">${esc(b.icon)}${
-        BEAT_KINDS[i] === "ai" ? `<span class="g-sparkles"><i></i><i></i><i></i></span>` : ""
+      <div class="g-beat${i === 1 ? " g-ai" : ""}" style="--i:${i}"><span class="g-icon" aria-hidden="true">${esc(b.icon)}${
+        i === 1 ? `<span class="g-sparkles"><i></i><i></i><i></i></span>` : ""
       }</span><span class="g-text">${esc(b.text)}</span></div>`).join("")}
     </div>`;
 }
 
 /**
- * The kiosk's at-a-glance face of the "how AI could really do this" card: the three beats and the hours, on a ribbon.
+ * The kiosk's at-a-glance face of the "how AI could really do this" card: the three beats and the hours.
  * The hours number is .g-count, so the kiosk can count it up.
  */
 export function glanceHtml(wish) {
@@ -136,10 +136,7 @@ export function glanceHtml(wish) {
   return `
     <div class="eyebrow">How AI could really do this</div>
     ${beatsHtml(p)}
-    <div class="glance-hours"><span class="g-ribbon">
-      <span class="num">≈ <span class="g-count" style="min-width:${hours.length}ch">${hours}</span></span>
-      <span class="unit">hours a year back</span>
-    </span></div>`;
+    <div class="glance-hours"><span class="num">≈ <span class="g-count" style="min-width:${hours.length}ch">${hours}</span></span><span class="unit">hours a year back</span></div>`;
 }
 
 /**
@@ -158,7 +155,7 @@ export function practicalHtml(wish, { showFirstStep = true, glanceFirst = false 
   return `
     <div class="eyebrow">How AI could really do this</div>
     ${glance ? beatsHtml(p) + hours("top") + `<div class="eyebrow sub">How it works</div>` : ""}
-    <h3>${esc(p.headline)}</h3>
+    <h3><span>${esc(p.headline)}</span></h3>
     <ol>${p.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
     <div class="tags">${p.techniques.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
     ${showFirstStep && p.firstStep ? `<div class="first-step"><b>Try this first:</b> ${esc(p.firstStep)}</div>` : ""}

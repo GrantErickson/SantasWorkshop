@@ -106,9 +106,11 @@ body.kiosk { overflow: hidden; user-select: none; -webkit-user-select: none; }
 
 .chips .chip { font-size: .95rem; }
 
-.k-send { font-size: 1.5rem; padding: .75em 2.2em; }
+.k-send { font-size: 1.5rem; padding: .75em 2.2em; transition: transform .12s ease, filter .12s ease, background .3s ease, box-shadow .3s ease, color .3s ease; }
 
-.k-fine { color: var(--muted); font-size: .9rem; margin-top: 1em; }
+/* Quiet until there's a wish in the box, then it lights up. */
+.k-send:not(.ready) { background: rgba(255, 255, 255, .08); box-shadow: none; color: var(--muted); }
+
 
 /* Working */
 .k-machine { width: min(34rem, 90vw); }
@@ -250,63 +252,51 @@ body.kiosk { overflow: hidden; user-select: none; -webkit-user-select: none; }
   text-align: center;
   font-size: min(1.12rem, 2.2vh); /* capped by the height, like the details face it covers */
   cursor: pointer;
-  /* Holly tucked under the candy stripe in the top corners (clear of the heading even on the shortest cards), a warm
-     glow behind the beats, and faint snowflakes. */
-  background:
-    url("/img/holly.svg") left .55em top .3em / 3.8em auto no-repeat,
-    url("/img/holly.svg") right .55em top .3em / 3.8em auto no-repeat,
-    radial-gradient(ellipse 75% 50% at 50% 46%, #fff3d4 0%, rgba(255, 243, 212, 0) 75%),
-    url("/img/snowflakes.svg") 0 0 / 7em 7em,
-    var(--paper);
 }
 
-/* The heading between two gold sparkles. */
-.glance-face .eyebrow { display: flex; align-items: center; gap: .7em; }
-.glance-face .eyebrow::before,
-.glance-face .eyebrow::after { content: "✦"; color: #e2a92b; font-size: 1.15em; letter-spacing: 0; }
+/* Sprigs of holly in two corners of the card, like a holiday greeting card. */
+.glance-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --holly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 64'%3E%3Cg id='l'%3E%3Cpath d='M50 40Q40 30 34 32Q32 24 24 25Q22 17 14 18Q10 12 3 12Q6 20 9 23Q7 30 15 32Q13 40 22 40Q26 46 34 44Q42 47 50 40Z' fill='%232e8b57'/%3E%3Cpath d='M50 40Q30 28 8 16' stroke='%231a5e3a' stroke-width='1.6' fill='none'/%3E%3C/g%3E%3Cuse href='%23l' transform='translate(100 0) scale(-1 1)'/%3E%3Ccircle cx='50' cy='42' r='6.5' fill='%23c8243a'/%3E%3Ccircle cx='42' cy='49' r='6' fill='%23d93047'/%3E%3Ccircle cx='58' cy='49' r='6' fill='%23b81f34'/%3E%3Ccircle cx='48' cy='40' r='1.8' fill='%23fff' opacity='.8'/%3E%3Ccircle cx='40' cy='47' r='1.6' fill='%23fff' opacity='.7'/%3E%3Ccircle cx='56' cy='47' r='1.6' fill='%23fff' opacity='.7'/%3E%3C/svg%3E");
+  background:
+    var(--holly) right -.6em top .5em / 5.6em auto no-repeat,
+    var(--holly) left -.6em bottom .2em / 4.6em auto no-repeat;
+}
 
-.glance-face .glance-beats { width: 100%; margin: .9em 0 1.1em; }
+/* The card's title, hand-lettered like the rest of the workshop's signs. */
+.glance-face .eyebrow {
+  font-family: var(--font-festive);
+  font-size: 1.85em;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pine);
+  line-height: 1.1;
+  margin: 0;
+}
 
-/* The hours, on a red ribbon with forked tails tucked behind it. */
+.glance-face .glance-beats { width: 100%; margin: .6em 0 1em; }
+
+/* The hours on a red ribbon banner with notched ends. */
 .glance-hours {
   display: flex;
-  justify-content: center;
-  padding: 0 1.2em .3em; /* room for the tails */
-  animation: g-pop .5s cubic-bezier(.3, 1.5, .5, 1) 1.7s both;
-}
-
-.g-ribbon {
-  position: relative; /* no z-index: the tails' z-index -1 then puts them behind it */
-  display: inline-flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: baseline;
-  gap: .1em .45em;
-  padding: .38em 1.2em .45em;
-  border-radius: .2em;
+  gap: .45em;
+  padding: .3em 1.9em .35em;
   color: white;
-  background: linear-gradient(180deg, var(--berry-bright), var(--berry) 65%, #a81d31);
-  box-shadow: 0 .35em .9em rgba(200, 36, 58, .35);
-  outline: 1.5px dashed rgba(251, 231, 176, .65);
-  outline-offset: -.3em;
+  background: linear-gradient(180deg, var(--berry-bright), var(--berry) 55%, #9e1a2d);
+  clip-path: polygon(0 0, 100% 0, calc(100% - .8em) 50%, 100% 100%, 0 100%, .8em 50%);
+  filter: drop-shadow(0 4px 6px rgba(120, 10, 30, .3));
+  animation: g-pop .5s cubic-bezier(.3, 1.5, .5, 1) 1.7s both;
 }
 
-.g-ribbon::before,
-.g-ribbon::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: .5em;
-  height: 100%;
-  width: 1.7em;
-  background: linear-gradient(180deg, #a81d31, #7d0f20);
-}
-
-.g-ribbon::before { right: calc(100% - .5em); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 32% 50%); }
-.g-ribbon::after { left: calc(100% - .5em); clip-path: polygon(0 0, 100% 0, 68% 50%, 100% 100%, 0 100%); }
-
-.glance-hours .num { font-size: 2.6em; font-weight: 900; line-height: 1; text-shadow: 0 2px 0 rgba(125, 15, 32, .45); }
-.glance-hours .unit { font-weight: 800; font-size: 1.1em; color: var(--gold-soft); }
+.glance-hours .num { font-size: 2.8em; font-weight: 900; color: white; line-height: 1; text-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+.glance-hours .unit { font-weight: 800; font-size: 1.1em; }
 .g-count { display: inline-block; text-align: right; font-variant-numeric: tabular-nums; } /* min-width set inline, so counting up doesn't resize the ribbon */
 
 .g-more {
@@ -318,13 +308,12 @@ body.kiosk { overflow: hidden; user-select: none; -webkit-user-select: none; }
   color: var(--ink);
   background: var(--gold);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
-  animation: g-pop .5s cubic-bezier(.3, 1.5, .5, 1) 2.4s both, g-beckon 2.4s ease-out 3.4s infinite;
+  animation: g-nudge 2.6s ease-in-out 3s infinite; /* a little hop now and then, to invite a tap */
 }
 
-/* The pill gives off a gold ripple and its finger taps, inviting a tap. */
-.g-hand { display: inline-block; animation: g-tap 2.4s ease-in-out 3.4s infinite; }
-@keyframes g-beckon { 0% { box-shadow: 0 4px 14px rgba(0, 0, 0, .18), 0 0 0 0 rgba(244, 201, 93, .7); } 60%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, .18), 0 0 0 .7em rgba(244, 201, 93, 0); } }
-@keyframes g-tap { 0%, 30%, 100% { transform: translateY(0); } 12% { transform: translateY(-.25em); } 20% { transform: translateY(.06em) scale(.94); } }
+@keyframes g-nudge { 0%, 78%, 100% { transform: translateY(0); } 84% { transform: translateY(-.35em); } 90% { transform: translateY(0); } 95% { transform: translateY(-.12em); } }
+
+@media (prefers-reduced-motion: reduce) { .g-more { animation: none; } }
 
 .answer-flip .flip-back h3 { clear: both; }
 
@@ -343,7 +332,7 @@ body.kiosk { overflow: hidden; user-select: none; -webkit-user-select: none; }
   cursor: pointer;
 }
 
-@media (prefers-reduced-motion: reduce) { .glance-hours, .g-more, .g-hand { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .glance-hours { animation: none; } }
 
 .r-foot {
   display: flex;

@@ -43,6 +43,12 @@ public sealed class Wish
 
     public double PictureSeconds { get; set; }
 
+    /// <summary>The little Spokane landmark hidden in the picture for people to spot, e.g. "the Garbage Goat"; "" for none.</summary>
+    public string PictureHidden { get; set; } = "";
+
+    /// <summary>What to invite people to look for in the picture, or null while there isn't one to show.</summary>
+    public string? PictureFind => PictureStatus == PictureStatuses.Ready && PictureHidden != "" ? PictureHidden : null;
+
     public bool IsOnWall => Appropriate && !Hidden;
 
     public bool PicturePending => PictureStatus == PictureStatuses.Pending;
