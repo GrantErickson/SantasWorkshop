@@ -111,6 +111,7 @@ body.tv { overflow: hidden; cursor: none; }
 .wall-feature .flip.swap-in { animation: swap-in .7s ease both; }
 
 .tv .flip-btn, .tv .picture-tag { font-size: 1.05rem; }
+.tv .picture-find { font-size: 1.6rem; } /* read from across the room */
 
 @keyframes swap-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 
