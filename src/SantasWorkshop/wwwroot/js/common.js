@@ -113,21 +113,33 @@ export function snow(canvas, { count = 90 } = {}) {
 /** True when the wish has the at-a-glance summary (wishes made before it existed don't). */
 export const hasGlance = (wish) => (wish.practical?.tldr?.length ?? 0) >= 3;
 
+/** Which beat is which: each one's icon is a different colour of Christmas bauble, and the AI's one twinkles. */
+const BEAT_KINDS = ["in", "ai", "out"];
+
 /** The summary's three beats, icon over a few words, with arrows between: what comes in → what AI does → what you get. */
 function beatsHtml(p) {
   return `<div class="glance-beats">${p.tldr.slice(0, 3).map((b, i) => `
-      ${i ? `<span class="g-arrow" aria-hidden="true"></span>` : ""}
-      <div class="g-beat" style="--i:${i}"><span class="g-icon" aria-hidden="true">${esc(b.icon)}</span><span class="g-text">${esc(b.text)}</span></div>`).join("")}
+      ${i ? `<span class="g-arrow" style="--i:${i}" aria-hidden="true"></span>` : ""}
+      <div class="g-beat g-${BEAT_KINDS[i]}" style="--i:${i}"><span class="g-icon" aria-hidden="true">${esc(b.icon)}${
+        BEAT_KINDS[i] === "ai" ? `<span class="g-sparkles"><i></i><i></i><i></i></span>` : ""
+      }</span><span class="g-text">${esc(b.text)}</span></div>`).join("")}
     </div>`;
 }
 
-/** The kiosk's at-a-glance face of the "how AI could really do this" card: the three beats and the hours. */
+/**
+ * The kiosk's at-a-glance face of the "how AI could really do this" card: the three beats and the hours, on a ribbon.
+ * The hours number is .g-count, so the kiosk can count it up.
+ */
 export function glanceHtml(wish) {
   const p = wish.practical;
+  const hours = fmt(p.hoursSavedPerYear);
   return `
     <div class="eyebrow">How AI could really do this</div>
     ${beatsHtml(p)}
-    <div class="glance-hours"><span class="num">≈ ${fmt(p.hoursSavedPerYear)}</span><span class="unit">hours a year back</span></div>`;
+    <div class="glance-hours"><span class="g-ribbon">
+      <span class="num">≈ <span class="g-count" style="min-width:${hours.length}ch">${hours}</span></span>
+      <span class="unit">hours a year back</span>
+    </span></div>`;
 }
 
 /**
